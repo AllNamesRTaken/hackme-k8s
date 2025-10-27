@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hackme-app
+  labels:
+    name: hackme-app

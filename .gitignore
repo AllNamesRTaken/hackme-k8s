@@ -1,0 +1,60 @@
+# Docker Compose files (keeping for reference)
+# docker-compose.yml
+
+# Kubernetes secrets and configs with sensitive data
+k8s/secrets.yaml
+
+# Docker volumes and data
+postgres/
+webserver/data/
+webserver/letsencrypt/
+
+# Temporary files
+*.tmp
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Kind cluster config
+.kind/
+
+# Kubernetes temporary files
+*.yaml.bak
+*.yml.bak

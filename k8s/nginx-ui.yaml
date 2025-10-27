@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-ui-config
+  namespace: hackme-app
+data:
+  DB_POSTGRES_HOST: "postgres-service"
+  DB_POSTGRES_PORT: "5432"
+  DB_POSTGRES_USER: "admin"
+  DB_POSTGRES_PASSWORD: "admin"
+  DB_POSTGRES_NAME: "hackme"
+  NGINX_UI_INIT_USERNAME: "admin"
+  NGINX_UI_INIT_PASSWORD: "admin"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-ui
+  namespace: hackme-app
+  labels:
+    app: nginx-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-ui
+  template:
+    metadata:
+      labels:
+        app: nginx-ui
+    spec:
+      containers:
+      - name: nginx-ui
+        image: uozi/nginx-ui:latest
+        stdin: true
+        tty: true
+        ports:
+        - containerPort: 80
+        - containerPort: 443
+        - containerPort: 9000
+        envFrom:
+        - configMapRef:
+            name: nginx-ui-config
+        volumeMounts:
+        - name: nginx-data
+          mountPath: /data
+        - name: nginx-config
+          mountPath: /etc/nginx
+        - name: nginx-ui-config-vol
+          mountPath: /etc/nginx-ui
+        - name: letsencrypt
+          mountPath: /etc/letsencrypt
+        - name: www-data
+          mountPath: /data/www
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 9000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 9000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+      volumes:
+      - name: nginx-data
+        persistentVolumeClaim:
+          claimName: nginx-data-pvc
+      - name: nginx-config
+        persistentVolumeClaim:
+          claimName: nginx-config-pvc
+      - name: nginx-ui-config-vol
+        hostPath:
+          path: /home/joel/Code/kubernetes/webserver/nginx-ui
+          type: Directory
+      - name: letsencrypt
+        hostPath:
+          path: /home/joel/Code/kubernetes/webserver/letsencrypt
+          type: Directory
+      - name: www-data
+        hostPath:
+          path: /home/joel/Code/kubernetes/webserver/www
+          type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-ui-service
+  namespace: hackme-app
+spec:
+  selector:
+    app: nginx-ui
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80
+      nodePort: 30080
+    - name: https
+      protocol: TCP
+      port: 443
+      targetPort: 443
+      nodePort: 30443
+    - name: admin
+      protocol: TCP
+      port: 9000
+      targetPort: 9000
+      nodePort: 30900
+  type: NodePort

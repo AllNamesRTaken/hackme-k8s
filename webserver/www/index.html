@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome Visitor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .counter {
+            font-size: 24px;
+            color: #2196F3;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .message {
+            font-size: 18px;
+            color: #666;
+            margin: 20px 0;
+        }
+        .reset-btn {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .reset-btn:hover {
+            background-color: #da190b;
+        }
+        .login-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            margin-left: 10px;
+        }
+        .login-btn:hover {
+            background-color: #45a049;
+        }
+        
+        /* Overlay styles */
+        .overlay {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal {
+            background-color: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal h2 {
+            margin-top: 0;
+            color: #333;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        .form-group input:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        
+        .modal-btn {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            flex: 1;
+            margin: 0 5px;
+        }
+        
+        .modal-login-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .modal-login-btn:hover {
+            background-color: #45a049;
+        }
+        
+        .modal-cancel-btn {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .modal-cancel-btn:hover {
+            background-color: #da190b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome to Our Website!</h1>
+        <div class="message" id="greeting"></div>
+        <div class="counter" id="visitCounter"></div>
+        <button class="reset-btn" onclick="resetCounter()">Reset Counter</button>
+        <button id="authButton" class="login-btn" onclick="handleAuthButton()">Login</button>
+        <div id="loginStatus" class="message" style="display: none; color: #4CAF50; font-weight: bold;"></div>
+    </div>
+
+    <!-- Login Overlay Modal -->
+    <div id="loginOverlay" class="overlay">
+        <div class="modal">
+            <h2>Login</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="modal-btn modal-cancel-btn" onclick="closeLoginModal()">Cancel</button>
+                    <button type="submit" class="modal-btn modal-login-btn">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Function to get a cookie value by name
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return null;
+        }
+
+        // Function to set a cookie
+        function setCookie(name, value, days) {
+            const expires = new Date();
+            expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+            document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
+        }
+
+        // Function to initialize and update the visit counter
+        function updateVisitCounter() {
+            let visitCount = getCookie('visitCount');
+            
+            if (visitCount === null) {
+                // First visit
+                visitCount = 1;
+                document.getElementById('greeting').textContent = 'Hello! Welcome to our website for the first time!';
+            } else {
+                // Increment the visit count
+                visitCount = parseInt(visitCount) + 1;
+                if (visitCount === 2) {
+                    document.getElementById('greeting').textContent = 'Welcome back! Thanks for visiting us again!';
+                } else {
+                    document.getElementById('greeting').textContent = 'Great to see you again! Thanks for being a loyal visitor!';
+                }
+            }
+            
+            // Update the cookie with new count (expires in 365 days)
+            setCookie('visitCount', visitCount, 365);
+            
+            // Display the counter
+            const counterElement = document.getElementById('visitCounter');
+            if (visitCount === 1) {
+                counterElement.textContent = 'This is your 1st visit';
+            } else if (visitCount === 2) {
+                counterElement.textContent = 'This is your 2nd visit';
+            } else if (visitCount === 3) {
+                counterElement.textContent = 'This is your 3rd visit';
+            } else {
+                counterElement.textContent = `This is your ${visitCount}th visit`;
+            }
+        }
+
+        // Function to reset the counter
+        function resetCounter() {
+            setCookie('visitCount', '0', -1); // Delete the cookie by setting expiration to past
+            location.reload(); // Reload the page to show first visit message
+        }
+
+        // Function to open the login modal
+        function openLoginModal() {
+            document.getElementById('loginOverlay').style.display = 'block';
+            // Focus on username field
+            setTimeout(() => {
+                document.getElementById('username').focus();
+            }, 100);
+        }
+
+        // Function to close the login modal
+        function closeLoginModal() {
+            document.getElementById('loginOverlay').style.display = 'none';
+            // Clear form fields
+            document.getElementById('loginForm').reset();
+        }
+
+        // Function to handle auth button (login/logout)
+        function handleAuthButton() {
+            const secret = getCookie('secret');
+            if (secret) {
+                // User is logged in, so logout
+                logout();
+            } else {
+                // User is not logged in, so show login modal
+                openLoginModal();
+            }
+        }
+
+        // Function to logout
+        function logout() {
+            setCookie('secret', '', -1); // Delete the cookie
+            updateAuthStatus();
+            alert('You have been logged out.');
+        }
+
+        // Function to update authentication status
+        function updateAuthStatus() {
+            const secret = getCookie('secret');
+            const authButton = document.getElementById('authButton');
+            const loginStatus = document.getElementById('loginStatus');
+            
+            if (secret) {
+                // User is logged in
+                authButton.textContent = 'Logout';
+                authButton.className = 'reset-btn'; // Use red styling for logout
+                loginStatus.textContent = 'You are logged in!';
+                loginStatus.style.display = 'block';
+            } else {
+                // User is not logged in
+                authButton.textContent = 'Login';
+                authButton.className = 'login-btn'; // Use green styling for login
+                loginStatus.style.display = 'none';
+            }
+        }
+
+        // Handle login form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            updateVisitCounter();
+            updateAuthStatus(); // Check if user is already logged in
+            
+            // Add event listener for login form
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                // Send credentials to server
+                fetch('http://localhost:5000/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Store the secret in a cookie
+                        setCookie('secret', data.secret, 7); // Expires in 7 days
+                        updateAuthStatus(); // Update the UI
+                        alert('Login successful!');
+                    } else {
+                        // Remove the secret cookie on failure
+                        setCookie('secret', '', -1); // Delete the cookie
+                        updateAuthStatus(); // Update the UI
+                        alert('Login failed! Please check your credentials.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    // Remove the secret cookie on error
+                    setCookie('secret', '', -1); // Delete the cookie
+                    updateAuthStatus(); // Update the UI
+                    alert('An error occurred while trying to log in.');
+                });
+                
+                // Close the modal after login attempt
+                closeLoginModal();
+            });
+            
+            // Close modal when clicking outside of it
+            document.getElementById('loginOverlay').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeLoginModal();
+                }
+            });
+            
+            // Handle escape key to close modal
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeLoginModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

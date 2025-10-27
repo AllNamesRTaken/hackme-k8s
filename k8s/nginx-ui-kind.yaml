@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-ui-config
+  namespace: hackme-app
+data:
+  DB_POSTGRES_HOST: "postgres-service"
+  DB_POSTGRES_PORT: "5432"
+  DB_POSTGRES_USER: "admin"
+  DB_POSTGRES_PASSWORD: "admin"
+  DB_POSTGRES_NAME: "hackme"
+  NGINX_UI_INIT_USERNAME: "admin"
+  NGINX_UI_INIT_PASSWORD: "admin"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-ui
+  namespace: hackme-app
+  labels:
+    app: nginx-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-ui
+  template:
+    metadata:
+      labels:
+        app: nginx-ui
+    spec:
+      initContainers:
+      - name: init-dirs
+        image: busybox:latest
+        command: ['sh', '-c', 'mkdir -p /data /etc/nginx /etc/nginx-ui && chmod 755 /data /etc/nginx /etc/nginx-ui']
+        volumeMounts:
+        - name: nginx-data
+          mountPath: /data
+        - name: nginx-config
+          mountPath: /etc/nginx
+        - name: nginx-ui-config-vol
+          mountPath: /etc/nginx-ui
+      containers:
+      - name: nginx-ui
+        image: uozi/nginx-ui:latest
+        stdin: true
+        tty: true
+        ports:
+        - containerPort: 80
+        - containerPort: 443
+        - containerPort: 9000
+        envFrom:
+        - configMapRef:
+            name: nginx-ui-config
+        volumeMounts:
+        - name: nginx-data
+          mountPath: /data
+        - name: nginx-config
+          mountPath: /etc/nginx
+        - name: nginx-ui-config-vol
+          mountPath: /etc/nginx-ui
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 9000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 5
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 9000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          failureThreshold: 5
+      volumes:
+      - name: nginx-data
+        emptyDir: {}
+      - name: nginx-config
+        emptyDir: {}
+      - name: nginx-ui-config-vol
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-ui-service
+  namespace: hackme-app
+spec:
+  selector:
+    app: nginx-ui
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80
+    - name: https
+      protocol: TCP
+      port: 443
+      targetPort: 443
+    - name: admin
+      protocol: TCP
+      port: 9000
+      targetPort: 9000
+  type: ClusterIP
